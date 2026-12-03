@@ -6,20 +6,20 @@ import {
   PROTOCOL_VERSION,
   truncateUtf8,
 } from '../src/protocol.js'
-import { multicaTerminalEnvironment } from '../src/task-env.js'
+import { wujieTerminalEnvironment } from '../src/task-env.js'
 
-describe('Multica terminal environment', () => {
-  it('forwards only a task-scoped Multica token', () => {
-    expect(multicaTerminalEnvironment({
-      MULTICA_TOKEN: 'mat_task-token',
+describe('Wujie terminal environment', () => {
+  it('forwards only a task-scoped Wujie token', () => {
+    expect(wujieTerminalEnvironment({
+      WUJIE_TOKEN: 'mat_task-token',
       DEEPSEEK_API_KEY: 'provider-secret',
       OTHER_TOKEN: 'other-secret',
-    })).toEqual({ MULTICA_TOKEN: 'mat_task-token' })
+    })).toEqual({ WUJIE_TOKEN: 'mat_task-token' })
   })
 
   it('does not forward a user PAT or arbitrary credentials', () => {
-    expect(multicaTerminalEnvironment({
-      MULTICA_TOKEN: 'mul_user-token',
+    expect(wujieTerminalEnvironment({
+      WUJIE_TOKEN: 'mul_user-token',
       DEEPSEEK_API_KEY: 'provider-secret',
     })).toEqual({})
   })

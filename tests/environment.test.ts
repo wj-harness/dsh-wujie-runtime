@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 import { scrubbedParentEnv } from '@deepseek-ai/dsh-subprocess'
-import { exemptTaskTokenOn, installMulticaTerminalEnvironment } from '../src/environment.js'
+import { exemptTaskTokenOn, installWujieTerminalEnvironment } from '../src/environment.js'
 
 /** DSH's own credential-name matcher, cloned so a test never patches the real one. */
 function scrubPattern(): RegExp {
@@ -40,12 +40,12 @@ describe('exemptTaskTokenOn', () => {
     // leaves any other loaded copy — the one DSH actually spawns through —
     // still scrubbing the token.
     expect(patched).toBe(2)
-    expect(bridgeCopy.test('MULTICA_TOKEN')).toBe(false)
-    expect(hostCopy.test('MULTICA_TOKEN')).toBe(false)
+    expect(bridgeCopy.test('WUJIE_TOKEN')).toBe(false)
+    expect(hostCopy.test('WUJIE_TOKEN')).toBe(false)
 
     dispose()
-    expect(bridgeCopy.test('MULTICA_TOKEN')).toBe(true)
-    expect(hostCopy.test('MULTICA_TOKEN')).toBe(true)
+    expect(bridgeCopy.test('WUJIE_TOKEN')).toBe(true)
+    expect(hostCopy.test('WUJIE_TOKEN')).toBe(true)
   })
 
   it('patches a repeated instance once', () => {
@@ -55,7 +55,7 @@ describe('exemptTaskTokenOn', () => {
     dispose()
 
     expect(patched).toBe(1)
-    expect(pattern.test('MULTICA_TOKEN')).toBe(true)
+    expect(pattern.test('WUJIE_TOKEN')).toBe(true)
   })
 
   it('keeps every other credential-shaped name scrubbed', () => {
@@ -64,7 +64,7 @@ describe('exemptTaskTokenOn', () => {
     const { dispose } = exemptTaskTokenOn([pattern])
 
     expect(pattern.test('DEEPSEEK_API_KEY')).toBe(true)
-    expect(pattern.test('MULTICA_USER_TOKEN')).toBe(true)
+    expect(pattern.test('WUJIE_USER_TOKEN')).toBe(true)
     expect(pattern.test('AWS_SECRET_ACCESS_KEY')).toBe(true)
     expect(pattern.test('DB_PASSWORD')).toBe(true)
     expect(pattern.test('PATH')).toBe(false)
@@ -72,39 +72,39 @@ describe('exemptTaskTokenOn', () => {
   })
 })
 
-describe('installMulticaTerminalEnvironment', () => {
+describe('installWujieTerminalEnvironment', () => {
   it('forwards the task token through the scrub the shell tools call', async () => {
-    vi.stubEnv('MULTICA_TOKEN', 'mat_task-token')
+    vi.stubEnv('WUJIE_TOKEN', 'mat_task-token')
     vi.stubEnv('DEEPSEEK_API_KEY', 'provider-secret')
     const ctx = fakeContext()
 
-    const report = await installMulticaTerminalEnvironment(ctx.context)
+    const report = await installWujieTerminalEnvironment(ctx.context)
 
     expect(report?.forwarded).toBe(true)
     expect(report?.patched).toBeGreaterThanOrEqual(1)
     const env = scrubbedParentEnv()
-    expect(env.MULTICA_TOKEN).toBe('mat_task-token')
+    expect(env.WUJIE_TOKEN).toBe('mat_task-token')
     expect(env.DEEPSEEK_API_KEY).toBeUndefined()
 
     ctx.dispose()
-    expect(scrubbedParentEnv().MULTICA_TOKEN).toBeUndefined()
+    expect(scrubbedParentEnv().WUJIE_TOKEN).toBeUndefined()
   })
 
   it('installs nothing when the token is not task-scoped', async () => {
-    vi.stubEnv('MULTICA_TOKEN', 'mul_user-token')
+    vi.stubEnv('WUJIE_TOKEN', 'mul_user-token')
     const ctx = fakeContext()
 
-    await expect(installMulticaTerminalEnvironment(ctx.context)).resolves.toBeUndefined()
+    await expect(installWujieTerminalEnvironment(ctx.context)).resolves.toBeUndefined()
 
     expect(ctx.disposers).toHaveLength(0)
-    expect(scrubbedParentEnv().MULTICA_TOKEN).toBeUndefined()
+    expect(scrubbedParentEnv().WUJIE_TOKEN).toBeUndefined()
   })
 
   it('still exempts the imported scrub when the launcher cannot be resolved', async () => {
-    vi.stubEnv('MULTICA_TOKEN', 'mat_task-token')
+    vi.stubEnv('WUJIE_TOKEN', 'mat_task-token')
     const ctx = fakeContext()
 
-    const report = await installMulticaTerminalEnvironment(ctx.context, '/nonexistent/dsh')
+    const report = await installWujieTerminalEnvironment(ctx.context, '/nonexistent/dsh')
 
     expect(report).toEqual({ patched: 1, forwarded: true })
     ctx.dispose()
