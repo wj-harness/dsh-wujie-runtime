@@ -166,10 +166,12 @@ describe('settleCancelled', () => {
 })
 
 describe('subagent method-name compatibility', () => {
-  it('accepts the pre-0.2.2 name waitForChildren', async () => {
+  it('accepts the pre-0.2.2 name waitForChildren, joined as a method call', async () => {
     const agent = fakeAgent()
     let pending = 1
-    const waitForChildren = vi.fn(() => {
+    let seenThis: unknown
+    const waitForChildren = vi.fn(function (this: SubagentLifecycle) {
+      seenThis = this
       if (pending === 0) return Promise.resolve(false)
       pending -= 1
       agent.session.seq += 1
@@ -181,6 +183,19 @@ describe('subagent method-name compatibility', () => {
     }
     await expect(waitForQuiescence(subagents, view(agent), new AbortController().signal)).resolves.toBe('settled')
     expect(waitForChildren).toHaveBeenCalled()
+    // A detached join (`const join = ...; join(agent)`) drops the service as
+    // `this`; DSH's subagent methods read instance state, so the picked name
+    // has to stay bound to the service it came from.
+    expect(seenThis).toBe(subagents)
+  })
+
+  it('settles instead of throwing when the service exposes neither wait name', async () => {
+    const agent = fakeAgent()
+    // The 0.2.2-rc.2+ rename made the old plain call TypeError-name here.
+    const subagents: SubagentLifecycle = { drainDescendants: vi.fn(() => Promise.resolve()) }
+
+    await expect(waitForQuiescence(subagents, view(agent), new AbortController().signal)).resolves.toBe('settled')
+    expect(agent.whenIdle).toHaveBeenCalledTimes(1)
   })
 
   it('treats the UNAUTHORIZED rejection for a non-root agent as "nothing joined"', async () => {
