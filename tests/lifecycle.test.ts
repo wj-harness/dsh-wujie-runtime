@@ -51,6 +51,35 @@ describe('waitForQuiescence', () => {
     expect(agent.whenIdle).toHaveBeenCalledTimes(3)
   })
 
+  it('waits on waitForTreeWork when the mounted DSH renamed the child wait', async () => {
+    const agent = fakeAgent()
+    // Same wake pattern as the old name; DSH 0.2.2-rc.2+ mounts only this one.
+    let pending = 2
+    const subagents: SubagentLifecycle = {
+      waitForTreeWork: vi.fn(() => {
+        if (pending === 0) return Promise.resolve(false)
+        pending -= 1
+        agent.session.seq += 1
+        return Promise.resolve(true)
+      }),
+      drainDescendants: vi.fn(() => Promise.resolve()),
+    }
+
+    await waitForQuiescence(subagents, view(agent), new AbortController().signal)
+
+    expect(subagents.waitForTreeWork).toHaveBeenCalledTimes(3)
+    expect(agent.whenIdle).toHaveBeenCalledTimes(3)
+  })
+
+  it('settles instead of throwing when the service exposes neither wait name', async () => {
+    const agent = fakeAgent()
+    // The 0.2.2-rc.2+ rename made the old plain call TypeError-name here.
+    const subagents: SubagentLifecycle = { drainDescendants: vi.fn(() => Promise.resolve()) }
+
+    await expect(waitForQuiescence(subagents, view(agent), new AbortController().signal)).resolves.toBe('settled')
+    expect(agent.whenIdle).toHaveBeenCalledTimes(1)
+  })
+
   it('loops again when the parent woke between idle and the child check', async () => {
     const agent = fakeAgent()
     let raced = false
