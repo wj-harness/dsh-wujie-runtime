@@ -1,6 +1,6 @@
 {
   "name": "@wujie-agent/dsh-runtime",
-  "version": "0.2.0-private.1",
+  "version": "0.2.0-wujie.2",
   "private": true,
   "description": "Wujie runtime bridge for DeepSeek Harness (wujie adaptation of multica-ai/dsh-multica-runtime)",
   "repository": {
