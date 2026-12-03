@@ -30,7 +30,7 @@ runtime automatically.
 Manual install (operator override or CI):
 
 ```bash
-dsh plugin --profile wujie add https://github.com/wj-harness/dsh-wujie-runtime/releases/download/v0.2.0-wujie.1/wujie-agent-dsh-runtime-0.2.0-private.1.tgz
+dsh plugin --profile wujie add https://github.com/wj-harness/dsh-wujie-runtime/releases/download/v0.2.0-wujie.2/wujie-agent-dsh-runtime-0.2.0-wujie.2.tgz
 ```
 
 Other sources also work:

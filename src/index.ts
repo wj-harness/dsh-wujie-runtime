@@ -36,7 +36,7 @@ import { settleCancelled as settleCancelledAgent, waitForQuiescence, type Subage
 export const name = 'wujie-dsh-runtime'
 export const inject = ['cmdlineArgs', 'agents', 'agentDefaultModel', 'sessions', 'llm']
 
-const PLUGIN_VERSION = '0.2.0-private.1'
+const PLUGIN_VERSION = '0.2.0-wujie.2'
 
 interface ActiveRun {
   command: ExecuteCommand
