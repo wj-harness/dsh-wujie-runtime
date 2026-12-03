@@ -207,6 +207,20 @@ describe('subagent method-name compatibility', () => {
     await expect(waitForQuiescence(subagents, view(agent), new AbortController().signal)).resolves.toBe('settled')
   })
 
+  it('tolerates a coded UNAUTHORIZED rejection even when the wording drifts', async () => {
+    const agent = fakeAgent()
+    // dsh 0.2.3-alpha.3 throws SubagentError with code 'UNAUTHORIZED'; the
+    // structured code must carry the tolerance when message wording changes.
+    const rejection = Object.assign(new Error('subagent creation requires the exact live parent agent'), {
+      code: 'UNAUTHORIZED',
+    })
+    const subagents: SubagentLifecycle = {
+      waitForTreeWork: vi.fn(() => Promise.reject(rejection)),
+      drainDescendants: vi.fn(() => Promise.resolve()),
+    }
+    await expect(waitForQuiescence(subagents, view(agent), new AbortController().signal)).resolves.toBe('settled')
+  })
+
   it('still surfaces unrelated errors from the join', async () => {
     const agent = fakeAgent()
     const subagents: SubagentLifecycle = {
