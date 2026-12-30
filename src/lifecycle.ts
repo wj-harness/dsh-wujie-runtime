@@ -27,13 +27,28 @@ export type QuiescentAgent = Pick<Agent, 'whenIdle' | 'status'> & { readonly ses
 export type CancellableAgent = QuiescentAgent & Pick<Agent, 'cancel'>
 
 /**
+ * Recognize the non-root rejection without trusting message wording.
+ *
+ * DSH 0.2.2+ rejects a join from an ordinary agent or a torn-down activation
+ * with `SubagentError`, whose closed `SubagentErrorCode` union carries
+ * `UNAUTHORIZED` (0.2.3-alpha.3 `error.ts`; the code travels as `error.code`).
+ * Match the structured code first and keep a message fallback for hosts whose
+ * error predates it.
+ */
+function isUnauthorizedTreeJoin(error: unknown): boolean {
+  const code = (error as { code?: unknown } | undefined)?.code
+  if (typeof code === 'string') return code === 'UNAUTHORIZED'
+  return error instanceof Error && /UNAUTHORIZED|not a .*tree root|rootOf/i.test(error.message)
+}
+
+/**
  * Join the agent's subagent tree work under whichever name the mounted DSH
  * exposes, without letting a non-root kill the task.
  *
- * The method rejects with `SubagentError: UNAUTHORIZED` when the agent is not a
- * live subagent tree root (an ordinary agent, or an activation already torn
- * down). For this loop that is equivalent to "no child work joined" — the caller
- * then decides completion from the agent's own idle/seq state.
+ * The method rejects with `SubagentError` code `UNAUTHORIZED` when the agent is
+ * not a live subagent tree root (an ordinary agent, or an activation already
+ * torn down). For this loop that is equivalent to "no child work joined" — the
+ * caller then decides completion from the agent's own idle/seq state.
  * @param subagents - DSH's subagent service, absent when the profile mounts none.
  * @param agent - the task's root agent.
  * @returns whether the host must recheck root completion.
@@ -48,7 +63,7 @@ async function joinTreeWork(
   try {
     return await join.call(subagents, agent)
   } catch (error: unknown) {
-    if (error instanceof Error && /UNAUTHORIZED|not a .*tree root|rootOf/i.test(error.message)) return false
+    if (isUnauthorizedTreeJoin(error)) return false
     throw error
   }
 }
